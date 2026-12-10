@@ -307,97 +307,167 @@ sif_costeiro_buffer |> glimpse()
 # Cada localização receberá observações para todos os anos
 # de 2020 a 2024 e para os 12 meses de cada ano.
 
-# base_agregada <- grid_am_cut |>
-#   filter(flag_am) |>
-#   select(-flag_am) |>
-#   group_by(lon, lat) |>
-#   reframe(year = 2020:2024) |>
-#   group_by(lon, lat, year) |>
-#   reframe(month = 1:12) |>
-#   mutate(
-#     xco2 = 0,
-#     sif = 0,
-#     ch4 = 0,
-#     xch4_1 = 0,
-#     xch4_2 = 0
-#   )
+base_agregada <- grid_am_cut |>
+  filter(flag_am) |>
+  select(-flag_am) |>
+  group_by(lon, lat) |>
+  reframe(year = 2020:2024) |>
+  group_by(lon, lat, year) |>
+  reframe(month = 1:12) |>
+  mutate(
+    xco2 = 0,
+    sif = 0,
+    xch4_1 = 0,
+    xch4_2 = 0
+  )
+```
 
+
+```{r}
 # Definindo a distância máxima de proximidade entre os pontos para agregação
 
-# dist_max <- 0.25
+dist_max <- 0.25
 
-# for(i in 1:nrow(base_agregada)){
-#
-#   year_i <- base_agregada |> slice(i) |> pull(year)
-#   month_i <- base_agregada |> slice(i) |> pull(month)
-#   lon_i <- base_agregada$lon[i]
-#   lat_i <- base_agregada$lat[i]
-#
-#   # Filtrando dados da SIF
-#   sif_aux <- sif_costeiro_buffer |>
-#     filter(
-#       year == year_i,
-#       month == month_i)
-#
-#   d_sif <- sqrt((sif_aux$longitude-lon_i)^2+
-#               (sif_aux$latitude-lat_i)^2)
-#
-#   data_frame_aux_sif <- data.frame(
-#     do=d_sif[order(d_sif)],
-#     po=order(d_sif),
-#     sif=sif_aux$sif_agr[order(d_sif)]
-#   )
-#
-#   nrow_df_sif <- data_frame_aux_sif |>
-#     filter(do <= dist_max) |>
-#     nrow()
-#
-#   if(nrow_df_sif != 0){
-#     base_agregada$sif[i] = data_frame_aux_sif |>
-#       filter(do <= dist_max) |>
-#       pull(sif) |>
-#       mean(na.rm=TRUE)
-#   } else {
-#     base_agregada$sif[i] = data_frame_aux_sif |>
-#       slice(1:7) |>
-#       pull(sif) |>
-#       mean(na.rm=TRUE)
-#   }
-#
-#   # Filtrando dados do XCO2
-#   xco2_aux <- xco2 |>
-#     filter(
-#       year == year_i,
-#       month == month_i
-#     )
-#
-#   d_xco2 <- sqrt(
-#     (xco2_aux$longitude - lon_i)^2 +
-#     (xco2_aux$latitude - lat_i)^2
-#   )
-#
-#   data_frame_aux_xco2 <- data.frame(
-#     do = d_xco2[order(d_xco2)],
-#     po = order(d_xco2),
-#     xco2 = xco2_aux$xco2_detrend[order(d_xco2)]
-#   )
-#
-#   nrow_df_xco2 <- data_frame_aux_xco2 |>
-#     filter(do <= dist_max) |>
-#     nrow()
-#
-#   if(nrow_df_xco2 != 0){
-#     base_agregada$xco2[i] = data_frame_aux_xco2 |>
-#       filter(do <= dist_max) |>
-#       pull(xco2) |>
-#       mean(na.rm=TRUE)
-#   } else {
-#     base_agregada$xco2[i] = data_frame_aux_xco2 |>
-#       slice(1:7) |>
-#       pull(xco2) |>
-#       mean(na.rm=TRUE)
-#   }
-# }
+for(i in 1:nrow(base_agregada)){
+
+  year_i <- base_agregada |> slice(i) |> pull(year)
+  month_i <- base_agregada |> slice(i) |> pull(month)
+  lon_i <- base_agregada$lon[i]
+  lat_i <- base_agregada$lat[i]
+
+  # Filtrando dados da SIF
+  sif_aux <- sif_costeiro_buffer |>
+    filter(
+      year == year_i,
+      month == month_i)
+
+  d_sif <- sqrt((sif_aux$longitude-lon_i)^2+
+              (sif_aux$latitude-lat_i)^2)
+
+  data_frame_aux_sif <- data.frame(
+    do=d_sif[order(d_sif)],
+    po=order(d_sif),
+    sif=sif_aux$sif_agr[order(d_sif)]
+  )
+
+  nrow_df_sif <- data_frame_aux_sif |>
+    filter(do <= dist_max) |>
+    nrow()
+
+  if(nrow_df_sif != 0){
+    base_agregada$sif[i] = data_frame_aux_sif |>
+      filter(do <= dist_max) |>
+      pull(sif) |>
+      mean(na.rm=TRUE)
+  } else {
+    base_agregada$sif[i] = data_frame_aux_sif |>
+      slice(1:7) |>
+      pull(sif) |>
+      mean(na.rm=TRUE)
+  }
+
+  # Filtrando dados do XCO2
+  xco2_aux <- xco2 |>
+    filter(
+      year == year_i,
+      month == month_i
+    )
+
+  d_xco2 <- sqrt(
+    (xco2_aux$longitude - lon_i)^2 +
+    (xco2_aux$latitude - lat_i)^2
+  )
+
+  data_frame_aux_xco2 <- data.frame(
+    do = d_xco2[order(d_xco2)],
+    po = order(d_xco2),
+    xco2 = xco2_aux$xco2_detrend[order(d_xco2)]
+  )
+
+  nrow_df_xco2 <- data_frame_aux_xco2 |>
+    filter(do <= dist_max) |>
+    nrow()
+
+  if(nrow_df_xco2 != 0){
+    base_agregada$xco2[i] = data_frame_aux_xco2 |>
+      filter(do <= dist_max) |>
+      pull(xco2) |>
+      mean(na.rm=TRUE)
+  } else {
+    base_agregada$xco2[i] = data_frame_aux_xco2 |>
+      slice(1:7) |>
+      pull(xco2) |>
+      mean(na.rm=TRUE)
+  }
+  
+  # Filtrando dados do XCH4_1
+  xch4_1_aux <- xch4_1 |>
+    filter(
+      year == year_i,
+      month == month_i
+    )
+
+  d_xch4_1 <- sqrt(
+    (xch4_1_aux$longitude - lon_i)^2 +
+    (xch4_1_aux$latitude - lat_i)^2
+  )
+
+  data_frame_aux_xch4_1 <- data.frame(
+    do = d_xch4_1[order(d_xch4_1)],
+    po = order(d_xch4_1),
+    xch4_1 = xch4_1_aux$xch4_detrend[order(d_xch4_1)]
+  )
+
+  nrow_df_xch4_1 <- data_frame_aux_xch4_1 |>
+    filter(do <= dist_max) |>
+    nrow()
+
+  if(nrow_df_xch4_1 != 0){
+    base_agregada$xch4_1[i] = data_frame_aux_xch4_1 |>
+      filter(do <= dist_max) |>
+      pull(xch4_1) |>
+      mean(na.rm=TRUE)
+  } else {
+    base_agregada$xch4_1[i] = data_frame_aux_xch4_1 |>
+      slice(1:7) |>
+      pull(xch4_1) |>
+      mean(na.rm=TRUE)
+  }
+  
+  # Filtrando dados do XCH4_2
+  xch4_2_aux <- xch4_2 |>
+    filter(
+      year == year_i,
+      month == month_i
+    )
+
+  d_xch4_2 <- sqrt(
+    (xch4_2_aux$longitude - lon_i)^2 +
+    (xch4_2_aux$latitude - lat_i)^2
+  )
+
+  data_frame_aux_xch4_2 <- data.frame(
+    do = d_xch4_2[order(d_xch4_2)],
+    po = order(d_xch4_2),
+    xch4_2 = xch4_2_aux$xch4_detrend[order(d_xch4_2)]
+  )
+
+  nrow_df_xch4_2 <- data_frame_aux_xch4_2 |>
+    filter(do <= dist_max) |>
+    nrow()
+
+  if(nrow_df_xch4_2 != 0){
+    base_agregada$xch4_2[i] = data_frame_aux_xch4_2 |>
+      filter(do <= dist_max) |>
+      pull(xch4_2) |>
+      mean(na.rm=TRUE)
+  } else {
+    base_agregada$xch4_2[i] = data_frame_aux_xch4_2 |>
+      slice(1:7) |>
+      pull(xch4_2) |>
+      mean(na.rm=TRUE)
+  }
+}
 
 # Verificação antiga dos valores ausentes
 # sum(base_agregada$sif |> is.na())
@@ -407,7 +477,7 @@ sif_costeiro_buffer |> glimpse()
 # nrow(base_agregada)
 
 # Salvamento antigo da base agregada
-# write_rds(base_agregada, "../data-raw/base-agregada.rds")
+write_rds(base_agregada, "../data-raw/base-agregada.rds")
 
 # Carregando a base agregada já salva
 base_agregada <- read_rds("../data-raw/base-agregada.rds")
@@ -423,127 +493,6 @@ table(base_agregada$year, base_agregada$month)
 base_agregada <- read_rds("../data-raw/base-agregada.rds")
 ```
 
-```{r}
-
-# Definindo a distância máxima para seleção dos pontos
-dist_max <- 0.25
-
-# Agregação dos dados GOSAT-1
-
-for(i in 1:nrow(base_agregada)){
-
-  # Definindo o ano, o mês e as coordenadas
-  year_i <- base_agregada |> slice(i) |> pull(year)
-  month_i <- base_agregada |> slice(i) |> pull(month)
-  lon_i <- base_agregada$lon[i]
-  lat_i <- base_agregada$lat[i]
-
-  # Filtrando os dados do GOSAT-1
-  ## Seleção das observações referentes ao mesmo ano e mês.
-  xch4_1_aux <- xch4_1 |>
-    filter(
-      year == year_i,
-      month == month_i
-    )
-
-  # Cálculo da distância entre cada observação GOSAT-1
-  # e o ponto da malha que está sendo preenchido.
-  d_xch4_1 <- sqrt(
-    (xch4_1_aux$longitude - lon_i)^2 +
-    (xch4_1_aux$latitude - lat_i)^2
-  )
-
-  # Organização das observações de acordo com a distância.
-  data_frame_aux_xch4_1 <- data.frame(
-    do = d_xch4_1[order(d_xch4_1)],
-    po = order(d_xch4_1),
-    xch4_1 = xch4_1_aux$xch4_detrend[order(d_xch4_1)]
-  )
-
-  # Critério de preenchimento:
-  # Se houver observações dentro de dist_max, calcula a média delas.
-  # Caso contrário, calcula a média das sete observações mais próximas.
-  nrow_df_xch4_1 <- data_frame_aux_xch4_1 |>
-    filter(do <= dist_max) |>
-    nrow()
-
-  # Preenchimento da coluna GOSAT-1 na base agregada.
-  if(nrow_df_xch4_1 != 0){
-    base_agregada$xch4_1[i] = data_frame_aux_xch4_1 |>
-      filter(do <= dist_max) |>
-      pull(xch4_1) |>
-      mean(na.rm=TRUE)
-  } else {
-    base_agregada$xch4_1[i] = data_frame_aux_xch4_1 |>
-      slice(1:7) |>
-      pull(xch4_1) |>
-      mean(na.rm=TRUE)
-  }
-
-}
-
-```
-
-```{r}
-
-# Definindo a distância máxima para seleção dos pontos
-dist_max <- 0.25
-
-# Agregação dos dados GOSAT-2
-
-for(i in 1:nrow(base_agregada)){
-
-  # Definindo o ano, o mês e as coordenadas
-  year_i <- base_agregada |> slice(i) |> pull(year)
-  month_i <- base_agregada |> slice(i) |> pull(month)
-  lon_i <- base_agregada$lon[i]
-  lat_i <- base_agregada$lat[i]
-
-  # Filtrando os dados do GOSAT-2
-  ## Seleção das observações referentes ao mesmo ano e mês.
-  xch4_2_aux <- xch4_2 |>
-    filter(
-      year == year_i,
-      month == month_i
-    )
-
-  # Cálculo da distância entre cada observação GOSAT-2
-  # e o ponto da malha que está sendo preenchido.
-  d_xch4_2 <- sqrt(
-    (xch4_2_aux$longitude - lon_i)^2 +
-    (xch4_2_aux$latitude - lat_i)^2
-  )
-
-  # Organização das observações de acordo com a distância.
-  data_frame_aux_xch4_2 <- data.frame(
-    do = d_xch4_2[order(d_xch4_2)],
-    po = order(d_xch4_2),
-    xch4_2 = xch4_2_aux$xch4_detrend[order(d_xch4_2)]
-  )
-
-  # Critério de preenchimento:
-  # Se houver observações dentro de dist_max, calcula a média delas.
-  # Caso contrário, calcula a média das sete observações mais próximas.
-  nrow_df_xch4_2 <- data_frame_aux_xch4_2 |>
-    filter(do <= dist_max) |>
-    nrow()
-
-  # Preenchimento da coluna GOSAT-2 na base agregada.
-  if(nrow_df_xch4_2 != 0){
-    base_agregada$xch4_2[i] = data_frame_aux_xch4_2 |>
-      filter(do <= dist_max) |>
-      pull(xch4_2) |>
-      mean(na.rm=TRUE)
-  } else {
-    base_agregada$xch4_2[i] = data_frame_aux_xch4_2 |>
-      slice(1:7) |>
-      pull(xch4_2) |>
-      mean(na.rm=TRUE)
-  }
-
-}
-
-```
 
 ```{r}
 

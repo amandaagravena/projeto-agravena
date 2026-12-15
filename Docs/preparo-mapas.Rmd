@@ -238,7 +238,7 @@ biomes |>
 
 ```{r, eval=FALSE}
 df_sf <- df |>
-  filter(xco2_quality_flag == 0) |>
+  dplyr::filter(xco2_quality_flag == 0) |>
   st_as_sf(coords = c("longitude", "latitude"), crs = 4326, remove = FALSE)
 
 #Até aqui, estávamos trabalhando com uma tabela comum.A partir desse ponto, passamos a trabalhar com um objeto espacial, que permite realizar operações geográficas, como recortar pela costa brasileira.
@@ -262,11 +262,11 @@ biomes <- st_transform(biomes, crs = 4326)
 brasil <- st_transform(brasil, crs = 4326)
 
 # Realiza a junção espacial entre os pontos de XCO2 e os biomas
-# df_biomas <- st_join(
-#   df_sf,
-#   biomes |>
-#     select(name_biome, geometry)
-# )
+df_biomas <- st_join(
+  df_sf,
+  biomes |>
+    select(name_biome, geometry)
+)
 
 #Aqui, fazemos a junção espacial. Até aqui, sabemos a localização de cada ponto df_sf (lat e long), e o objeto biomes são os polígonos. O st_join() juntará as duas informações. O objetivo desse código é associar cada observação de XCO₂ ao bioma em que ela está localizada.
 
@@ -298,7 +298,7 @@ glimpse(df_brasil)
 ``` {r, eval=FALSE}
 write_rds(
   df_brasil,
-  "data/xco2-brasil-biomas.rds"
+  "../data/xco2-brasil-biomas.rds"
 )
 ```
 
@@ -384,7 +384,7 @@ st_crs(brasil_cont)
 
 ## Conferir se a geometria resultante faz sentido (plot rápido)
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 # Construir buffer de 5 km
 costeiro_terrestre_5880 <- sf::st_transform(
   costeiro_terrestre,
@@ -411,7 +411,7 @@ write_rds(costeiro_terrestre_buffer,"../data/buffer.rds")
 ```
 
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 costeiro_maritimo <- sf::st_difference(costeiro,costeiro_terrestre_buffer)
 plot(st_geometry(costeiro_terrestre_buffer), col = "lightyellow")
 plot(st_geometry(costeiro), col = "lightgreen")
@@ -420,7 +420,7 @@ plot(st_geometry(costeiro_maritimo), col = "lightblue")
 
 ## Converter df_brasil em objeto sf de pontos (ajuste nomes de colunas)
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 pontos_brasil <- st_as_sf(
   df_brasil,
   coords = c("longitude", "latitude"),
@@ -431,7 +431,7 @@ pontos_brasil <- st_as_sf(
 # Esse código cria um novo objeto espacial (sf), denominado pontos_brasil, a partir do conjunto de dados df_brasil, utilizando as colunas de longitude e latitude para representar cada observação como um ponto geográfico.
 ```
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 ## Construir a faixa costeira marítima
 
 costeiro_mar <- sf::st_difference(
@@ -443,7 +443,7 @@ costeiro_mar <- sf::st_difference(
 
 ## Filtrar apenas os pontos que caem dentro da faixa costeira terrestre e costeira_maritimo
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 ## Pontos na faixa costeira terrestre original
 
 costeiro_terrestre_4326 <- sf::st_transform(
@@ -493,7 +493,7 @@ pontos_costeiro_mar <- sf::st_join(
 
 
 ## Voltar para data.frame puro, se precisar
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 df_costeiro_terra_buffer <- pontos_costeiro_terra_buffer |>
   sf::st_drop_geometry()
 
@@ -504,7 +504,7 @@ df_costeiro_mar <- pontos_costeiro_mar |>
   sf::st_drop_geometry()
 ```
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 nrow(df_costeiro_terra)
 nrow(df_costeiro_terra_buffer)
 nrow(df_costeiro_mar)
@@ -512,7 +512,7 @@ nrow(df_costeiro_mar)
 
 ## Verificar se eles formam a linha literânea
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 ## Verificar a distribuição espacial dos pontos costeiros
 
 df_costeiro_terra |>
@@ -538,7 +538,7 @@ df_costeiro_mar |>
 ```
 ## Salvando na pasta data
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 write_rds(
   df_costeiro_terra_buffer,
   "../data/xco2-costeiro-terrestre-buffer.rds"
@@ -554,7 +554,7 @@ write_rds(
 
 ## Volume de dados retido
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 df_costeiro_terra_buffer <- read_rds("../data/xco2-costeiro-terrestre-buffer.rds")
 nrow(df_costeiro_terra_buffer)
 
@@ -563,7 +563,7 @@ nrow(df_costeiro_mar)
 ```
 ## Verificando se há sobreposição de pontos
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 chave <- c("year", "longitude", "latitude")
 
 sobreposicao <- inner_join(
@@ -578,7 +578,7 @@ nrow(sobreposicao) # 0 = nenhum ponto em comum
 
 # Cobertura temporal — quantos pontos por ano/mês
 
-```{r, eval=FALSE}
+```{r, eval=TRUE}
 df_costeiro_terra_buffer |> 
   st_drop_geometry() |> 
   count(year) |>   # ajuste nome da coluna de data
